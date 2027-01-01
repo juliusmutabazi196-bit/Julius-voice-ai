@@ -2,8 +2,7 @@
 <title>Julius Voice Video AI</title>
 <style>
 body{font-family:Arial;margin:0;background:#111827;color:white;padding:18px}
-h1{color:#facc15;text-align:center}
-h2{color:#facc15}
+h1{color:#facc15;text-align:center}h2{color:#facc15}
 label{font-weight:bold;display:block;margin-top:16px}
 textarea,input,select{width:100%;padding:14px;margin-top:6px;border-radius:10px;border:0;font-size:16px;box-sizing:border-box}
 button{width:100%;padding:16px;margin-top:14px;border:0;border-radius:10px;background:#16a34a;color:white;font-size:17px;font-weight:bold}
@@ -34,14 +33,11 @@ Agnes: Ndi kurungi, webale!</textarea>
 <input type="file" id="voiceFile" accept="audio/*,.opus,.zip">
 <button class="red" id="recBtn" onclick="recordVoice()">🔴 RECORD MY VOICE</button>
 <audio id="myVoice" controls></audio>
-
-<label>Voice name</label>
-<input id="voiceName" value="Julius Voice">
+<label>Voice name</label><input id="voiceName" value="Julius Voice">
 <label>Write words for my trained voice to speak</label>
 <textarea id="speakText" rows="3">Agandi, ndi Julius. Welcome to my app!</textarea>
 <label>Language</label>
 <select id="voiceLang"><option>Runyankore-Rukiga</option><option>Luganda</option><option>English</option><option>Swahili</option></select>
-
 <button class="purple" onclick="sendBrain('train')">🧠 TRAIN MY VOICE</button>
 <button class="blue" onclick="sendBrain('speak')">🗣️ SPEAK WITH MY VOICE</button>
 </div>
@@ -50,9 +46,8 @@ Agnes: Ndi kurungi, webale!</textarea>
 <h2>✨ 3. Voice Filters</h2>
 <label>Choose filter</label>
 <select id="filter">
-<option>Attractive Warm</option><option>Clear and Loud</option>
-<option>Deep Man</option><option>Radio Presenter</option>
-<option>Sweet Woman</option><option>Church Echo</option>
+<option>Attractive Warm</option><option>Clear and Loud</option><option>Deep Man</option>
+<option>Radio Presenter</option><option>Sweet Woman</option><option>Church Echo</option>
 <option>Phone Call</option><option>Robot</option>
 </select>
 <button onclick="sendBrain('filter')">✨ MAKE VOICE ATTRACTIVE</button>
@@ -61,7 +56,7 @@ Agnes: Ndi kurungi, webale!</textarea>
 </div>
 
 <script>
-var BRAIN_URL=""; // Hugging Face link next step
+var BRAIN_URL="https://julius-voice-ai.onrender.com/process";
 var recordedBlob=null, recorder=null, chunks=[];
 
 async function recordVoice(){
@@ -79,25 +74,26 @@ async function recordVoice(){
 
 async function sendBrain(mode){
   var s=document.getElementById('status');
-  if(!BRAIN_URL){s.innerHTML="⏳ Face ready. Next step: connect Hugging Face brain.";return;}
-  s.innerHTML="⏳ Working... please wait...";
-  var f=new FormData();
-  f.append("mode",mode);
-  f.append("story",document.getElementById('story').value);
-  f.append("lang",document.getElementById('lang').value);
-  f.append("voice_name",document.getElementById('voiceName').value);
-  f.append("text",document.getElementById('speakText').value);
-  f.append("voice_lang",document.getElementById('voiceLang').value);
-  f.append("filter",document.getElementById('filter').value);
-  if(document.getElementById('photo1').files[0])f.append("photo1",document.getElementById('photo1').files[0]);
-  if(document.getElementById('photo2').files[0])f.append("photo2",document.getElementById('photo2').files[0]);
-  if(document.getElementById('voiceFile').files[0])f.append("voice",document.getElementById('voiceFile').files[0]);
-  else if(recordedBlob)f.append("voice",recordedBlob,"julius.webm");
-
-  var r=await fetch(BRAIN_URL,{method:"POST",body:f});
-  var blob=await r.blob(), url=URL.createObjectURL(blob);
-  if(mode=="video"){var v=document.getElementById('videoResult');v.src=url;v.style.display="block";}
-  else document.getElementById('audioResult').src=url;
-  s.innerHTML="✅ Done! You can download it.";
+  s.innerHTML="⏳ Working... first time Render wakes up, wait 1 minute...";
+  try{
+    var f=new FormData();
+    f.append("mode",mode);
+    f.append("story",document.getElementById('story').value);
+    f.append("lang",document.getElementById('lang').value);
+    f.append("voice_name",document.getElementById('voiceName').value);
+    f.append("text",document.getElementById('speakText').value);
+    f.append("voice_lang",document.getElementById('voiceLang').value);
+    f.append("filter",document.getElementById('filter').value);
+    if(document.getElementById('photo1').files[0])f.append("photo1",document.getElementById('photo1').files[0]);
+    if(document.getElementById('photo2').files[0])f.append("photo2",document.getElementById('photo2').files[0]);
+    if(document.getElementById('voiceFile').files[0])f.append("voice",document.getElementById('voiceFile').files[0]);
+    else if(recordedBlob)f.append("voice",recordedBlob,"julius.webm");
+    var r=await fetch(BRAIN_URL,{method:"POST",body:f});
+    if(!r.ok)throw new Error(await r.text());
+    var blob=await r.blob(), url=URL.createObjectURL(blob);
+    if(mode=="video"){var v=document.getElementById('videoResult');v.src=url;v.style.display="block";}
+    else document.getElementById('audioResult').src=url;
+    s.innerHTML="✅ Done! Press play.";
+  }catch(e){s.innerHTML="❌ Error: "+e.message;}
 }
 </script></body></html>
