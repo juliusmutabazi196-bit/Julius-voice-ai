@@ -1,0 +1,103 @@
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Julius Voice Video AI</title>
+<style>
+body{font-family:Arial;margin:0;background:#111827;color:white;padding:18px}
+h1{color:#facc15;text-align:center}
+h2{color:#facc15}
+label{font-weight:bold;display:block;margin-top:16px}
+textarea,input,select{width:100%;padding:14px;margin-top:6px;border-radius:10px;border:0;font-size:16px;box-sizing:border-box}
+button{width:100%;padding:16px;margin-top:14px;border:0;border-radius:10px;background:#16a34a;color:white;font-size:17px;font-weight:bold}
+.blue{background:#2563eb}.purple{background:#9333ea}.red{background:#dc2626}
+.card{background:#1f2937;padding:16px;border-radius:14px;margin-top:14px}
+audio,video{width:100%;margin-top:12px}
+</style></head><body>
+<h1>🎬 Julius Voice Video AI</h1>
+<p style="text-align:center">Talking people • Train your voice • Attractive filters</p>
+
+<div class="card">
+<h2>🎥 1. Talking Video</h2>
+<label>Your story</label>
+<textarea id="story" rows="5">Julius: Agandi Agnes, oli otya?
+Agnes: Ndi kurungi, webale!</textarea>
+<label>Language</label>
+<select id="lang"><option>Runyankore-Rukiga</option><option>Luganda</option><option>English</option><option>Swahili</option></select>
+<label>Character 1 photo</label><input type="file" id="photo1" accept="image/*">
+<label>Character 2 photo</label><input type="file" id="photo2" accept="image/*">
+<button onclick="sendBrain('video')">🎥 MAKE TALKING VIDEO</button>
+<video id="videoResult" controls style="display:none"></video>
+</div>
+
+<div class="card">
+<h2>🎤 2. Voice Lab - Train My Voice</h2>
+<p>Upload WhatsApp voice note, exported chat .zip, or record now. Only your voice or with permission.</p>
+<label>WhatsApp voice / audio / zip</label>
+<input type="file" id="voiceFile" accept="audio/*,.opus,.zip">
+<button class="red" id="recBtn" onclick="recordVoice()">🔴 RECORD MY VOICE</button>
+<audio id="myVoice" controls></audio>
+
+<label>Voice name</label>
+<input id="voiceName" value="Julius Voice">
+<label>Write words for my trained voice to speak</label>
+<textarea id="speakText" rows="3">Agandi, ndi Julius. Welcome to my app!</textarea>
+<label>Language</label>
+<select id="voiceLang"><option>Runyankore-Rukiga</option><option>Luganda</option><option>English</option><option>Swahili</option></select>
+
+<button class="purple" onclick="sendBrain('train')">🧠 TRAIN MY VOICE</button>
+<button class="blue" onclick="sendBrain('speak')">🗣️ SPEAK WITH MY VOICE</button>
+</div>
+
+<div class="card">
+<h2>✨ 3. Voice Filters</h2>
+<label>Choose filter</label>
+<select id="filter">
+<option>Attractive Warm</option><option>Clear and Loud</option>
+<option>Deep Man</option><option>Radio Presenter</option>
+<option>Sweet Woman</option><option>Church Echo</option>
+<option>Phone Call</option><option>Robot</option>
+</select>
+<button onclick="sendBrain('filter')">✨ MAKE VOICE ATTRACTIVE</button>
+<audio id="audioResult" controls></audio>
+<p id="status"></p>
+</div>
+
+<script>
+var BRAIN_URL=""; // Hugging Face link next step
+var recordedBlob=null, recorder=null, chunks=[];
+
+async function recordVoice(){
+  var btn=document.getElementById('recBtn');
+  if(recorder && recorder.state=="recording"){recorder.stop();btn.innerHTML="🔴 RECORD MY VOICE";return;}
+  var stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  recorder=new MediaRecorder(stream);chunks=[];
+  recorder.ondataavailable=e=>chunks.push(e.data);
+  recorder.onstop=()=>{
+    recordedBlob=new Blob(chunks,{type:'audio/webm'});
+    document.getElementById('myVoice').src=URL.createObjectURL(recordedBlob);
+  };
+  recorder.start();btn.innerHTML="⏹️ STOP RECORDING";
+}
+
+async function sendBrain(mode){
+  var s=document.getElementById('status');
+  if(!BRAIN_URL){s.innerHTML="⏳ Face ready. Next step: connect Hugging Face brain.";return;}
+  s.innerHTML="⏳ Working... please wait...";
+  var f=new FormData();
+  f.append("mode",mode);
+  f.append("story",document.getElementById('story').value);
+  f.append("lang",document.getElementById('lang').value);
+  f.append("voice_name",document.getElementById('voiceName').value);
+  f.append("text",document.getElementById('speakText').value);
+  f.append("voice_lang",document.getElementById('voiceLang').value);
+  f.append("filter",document.getElementById('filter').value);
+  if(document.getElementById('photo1').files[0])f.append("photo1",document.getElementById('photo1').files[0]);
+  if(document.getElementById('photo2').files[0])f.append("photo2",document.getElementById('photo2').files[0]);
+  if(document.getElementById('voiceFile').files[0])f.append("voice",document.getElementById('voiceFile').files[0]);
+  else if(recordedBlob)f.append("voice",recordedBlob,"julius.webm");
+
+  var r=await fetch(BRAIN_URL,{method:"POST",body:f});
+  var blob=await r.blob(), url=URL.createObjectURL(blob);
+  if(mode=="video"){var v=document.getElementById('videoResult');v.src=url;v.style.display="block";}
+  else document.getElementById('audioResult').src=url;
+  s.innerHTML="✅ Done! You can download it.";
+}
+</script></body></html>
